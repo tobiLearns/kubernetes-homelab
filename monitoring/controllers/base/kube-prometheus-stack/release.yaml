@@ -29,6 +29,23 @@ spec:
   values:
     grafana:
       adminPassword: mischa
+      # Keep grafana.db (SQLite) when the pod is recreated (reboots, rollouts).
+      # Without it, every new pod starts with an empty DB and reruns all migrations.
+      persistence:
+        enabled: true
+        type: pvc
+        storageClassName: local-path
+        accessModes:
+          - ReadWriteOnce
+        size: 1Gi
+      # Stop the old pod before starting the new one, so two Grafana pods
+      # never write to the same SQLite file during a rollout.
+      deploymentStrategy:
+        type: Recreate
+      # local-path creates the volume directory with mode 0777 (see its setup
+      # script), so the chart's root init container that chowns it isn't needed.
+      initChownData:
+        enabled: false
       ingress:
         enabled: true
         ingressClassName: traefik
